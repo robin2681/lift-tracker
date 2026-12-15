@@ -222,10 +222,13 @@ async function startSync() {
   setSync('connecting')
   const [db, user] = (await Promise.all([claude.use('db'), claude.use('user')])) as [
     { collection(p: string): Remote } | null,
-    { id(): Promise<string | null> } | null,
+    { id(): Promise<string | null>; can?(n: string): Promise<boolean | null> } | null,
   ]
   const id = db && user ? await user.id() : null
-  if (!db || !id) return setSync('local')
+  // Visitors who may not save to the cloud (signed out, or outside the owner's workspace)
+  // keep their log in their own browser instead.
+  const canWrite = user?.can ? await user.can('data.write').catch(() => null) : null
+  if (!db || !id || canWrite === false) return setSync('local')
   remote = db.collection(`data/users/${id}`)
   const slow = setTimeout(() => !remoteReady && setSync('offline'), 10_000)
   remote.onSnapshot(
@@ -251,11 +254,20 @@ async function startSync() {
       }
       if (changed) emit()
     },
-    () => {
+    (e) => {
       clearTimeout(slow)
-      setSync('error')
+      if (e?.code === 'invalid_argument' || e?.code === 'not_granted') stopCloud()
+      else setSync('error')
     },
   )
+}
+
+/** The cloud refused us for good (no write access): carry on with on-device storage only. */
+function stopCloud() {
+  remote = null
+  remoteReady = false
+  for (const t of timers.values()) clearTimeout(t)
+  setSync('local')
 }
 
 function schedulePush(id: string, delay = 900) {
@@ -279,6 +291,7 @@ async function push(id: string, retry = true): Promise<void> {
   } catch (e) {
     const code = (e as { code?: string })?.code
     if (code === 'quota_exceeded') setSync('full')
+    else if (code === 'invalid_argument' || code === 'not_granted') stopCloud()
     else if (code === 'unavailable' && retry) {
       inflight.delete(id)
       await new Promise((r) => setTimeout(r, 1500 + Math.random() * 1500))

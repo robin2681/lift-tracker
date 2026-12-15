@@ -29,20 +29,28 @@ export function setsCSV() {
   return rows.map((r) => r.map(q).join(',')).join('\n')
 }
 
-/** Save a file: through the artifact's download capability when present, else a normal download. */
-export async function saveFile(filename: string, data: string, type: string) {
+/**
+ * Save a file: through the artifact's download capability when present, else the iPhone share sheet,
+ * else a normal download. Inside a page that can't download (e.g. a shared link), copy the text instead.
+ * Returns 'copied' when it fell back to the clipboard.
+ */
+export async function saveFile(filename: string, data: string, type: string): Promise<'saved' | 'copied'> {
   const claude = (window as unknown as { claude?: { use(n: string): Promise<unknown> } }).claude
   const dl = claude?.use ? ((await claude.use('downloads')) as { save(o: { filename: string; data: Blob | string }): Promise<unknown> } | null) : null
   if (dl) {
     await dl.save({ filename, data: new Blob([data], { type }) })
-    return
+    return 'saved'
+  }
+  if (window.top !== window.self) {
+    await navigator.clipboard.writeText(data)
+    return 'copied'
   }
   // iPhone home-screen apps can't download files directly; the share sheet offers "Save to Files".
   const file = new File([data], filename, { type })
   if (/iPhone|iPad|iPod/.test(navigator.userAgent) && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: filename })
-      return
+      return 'saved'
     } catch (e) {
       if ((e as Error).name === 'AbortError') throw e
     }
@@ -53,6 +61,7 @@ export async function saveFile(filename: string, data: string, type: string) {
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 2000)
+  return 'saved'
 }
 
 /* ---------- import ---------- */

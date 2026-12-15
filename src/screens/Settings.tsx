@@ -19,7 +19,7 @@ const SYNC: Record<SyncStatus, { icon: typeof Cloud; title: string; body: string
   offline: { icon: CloudOff, title: 'Can’t reach your account yet', body: 'Workouts are saved on this device and will sync when the connection is back.' },
   error: { icon: CloudOff, title: 'Sync stopped', body: 'Workouts are saved on this device. Reload the app to reconnect.' },
   full: { icon: CloudOff, title: 'Cloud storage is full', body: 'New changes are saved on this device only. Export a backup to be safe.' },
-  local: { icon: HardDrive, title: 'Saved on this device', body: 'Your log lives on this phone and works offline. Export a backup now and then (Your data → Export backup) and keep it in Files or iCloud Drive.' },
+  local: { icon: HardDrive, title: 'Saved in this browser', body: 'Your log is private to you and kept in this browser on this device. Export a backup now and then (Your data → Export backup) so you never lose it.' },
 }
 
 export default function SettingsScreen() {
@@ -40,6 +40,8 @@ export default function SettingsScreen() {
           {!st.storageOk && <p className="mt-1 text-sm text-amber-400">This browser blocked on-device storage, so nothing survives a reload unless sync is on.</p>}
         </div>
       </div>
+
+      <ShareRow />
 
       <Group title="Units">
         <Row label="Weight unit" hint="Changing it converts everything you’ve logged">
@@ -136,10 +138,12 @@ function DataSection() {
 
   const exp = async (kind: 'json' | 'csv') => {
     try {
-      if (kind === 'json') await saveFile(`lift-tracker-backup-${todayISO()}.json`, backupJSON(), 'application/json')
-      else await saveFile(`lift-tracker-sets-${todayISO()}.csv`, setsCSV(), 'text/csv')
+      const how = kind === 'json'
+        ? await saveFile(`lift-tracker-backup-${todayISO()}.json`, backupJSON(), 'application/json')
+        : await saveFile(`lift-tracker-sets-${todayISO()}.csv`, setsCSV(), 'text/csv')
+      if (how === 'copied') toast({ title: 'Copied to clipboard', body: 'Paste it into Notes or a file to keep it' })
     } catch {
-      toast({ title: 'Download was cancelled' })
+      toast({ title: 'Couldn’t save the file here' })
     }
   }
 
@@ -226,6 +230,22 @@ function DataSection() {
         </DialogContent>
       </Dialog>
     </Group>
+  )
+}
+
+/** Claude's own share control, shown only where the page is a Claude link and you may share it. */
+function ShareRow() {
+  return (
+    <claude-share
+      style={{
+        // Restyle the platform's button to match the app.
+        ['--claude-color' as string]: '#ffffff',
+        ['--claude-background' as string]: 'var(--primary)',
+        ['--claude-radius' as string]: '10px',
+        ['--claude-height' as string]: '44px',
+        display: 'block',
+      }}
+    />
   )
 }
 
