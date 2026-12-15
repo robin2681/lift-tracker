@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
-export type Route = 'home' | 'history' | 'progress' | 'workout'
-const ROUTES: Route[] = ['home', 'history', 'progress', 'workout']
+export type Route = 'home' | 'history' | 'progress' | 'settings' | 'workout'
+const ROUTES: Route[] = ['home', 'history', 'progress', 'settings', 'workout']
 
 function read(): Route {
   const h = location.hash.slice(1) as Route
@@ -23,13 +23,4 @@ export function useRoute() {
     return () => removeEventListener('hashchange', on)
   }, [])
   return route
-}
-
-export function useNow(intervalMs = 1000) {
-  const [now, setNow] = useState(Date.now)
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), intervalMs)
-    return () => clearInterval(t)
-  }, [intervalMs])
-  return now
 }

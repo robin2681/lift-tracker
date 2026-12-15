@@ -1,0 +1,33 @@
+import { useSyncExternalStore } from 'react'
+import type { Routine } from './types'
+
+/** Detail sheets that can be opened from anywhere in the app. */
+export type Sheet =
+  | { kind: 'exercise'; id: string }
+  | { kind: 'workout'; id: string }
+  | { kind: 'routine'; routine: Routine }
+  | { kind: 'plates'; kg?: number }
+  | { kind: 'onerm' }
+  | null
+
+let stack: Sheet[] = []
+const subs = new Set<() => void>()
+const emit = () => subs.forEach((s) => s())
+
+export const openSheet = (s: Sheet) => {
+  stack = [...stack, s]
+  emit()
+}
+export const closeSheet = () => {
+  stack = stack.slice(0, -1)
+  emit()
+}
+export function useSheets() {
+  return useSyncExternalStore(
+    (l) => {
+      subs.add(l)
+      return () => subs.delete(l)
+    },
+    () => stack,
+  )
+}
