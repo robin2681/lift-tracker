@@ -16,7 +16,9 @@ const pwa = VitePWA({
     background_color: '#0e1014',
     display: 'standalone',
     orientation: 'portrait',
-    start_url: '/#home',
+    id: './',
+    start_url: './#home',
+    scope: './',
     icons: [
       { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
       { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
@@ -25,19 +27,14 @@ const pwa = VitePWA({
   },
   workbox: {
     globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-    runtimeCaching: [
-      {
-        urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/,
-        handler: 'CacheFirst',
-        options: { cacheName: 'fonts', expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 } },
-      },
-    ],
   },
 })
 
 // `npm run build` → installable, offline-capable PWA in dist/.
 // `npm run build:single` → one self-contained index.html in dist-single/ (for a quick shareable preview).
 export default defineConfig(({ mode }) => ({
+  // Relative base so the same build works at any address (e.g. https://<you>.github.io/lift-tracker/).
+  base: './',
   plugins: [react(), tailwindcss(), mode === 'single' ? viteSingleFile() : pwa],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
   build: mode === 'single' ? { outDir: 'dist-single' } : {},

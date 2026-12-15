@@ -19,7 +19,7 @@ const SYNC: Record<SyncStatus, { icon: typeof Cloud; title: string; body: string
   offline: { icon: CloudOff, title: 'Can’t reach your account yet', body: 'Workouts are saved on this device and will sync when the connection is back.' },
   error: { icon: CloudOff, title: 'Sync stopped', body: 'Workouts are saved on this device. Reload the app to reconnect.' },
   full: { icon: CloudOff, title: 'Cloud storage is full', body: 'New changes are saved on this device only. Export a backup to be safe.' },
-  local: { icon: HardDrive, title: 'Saved on this device', body: 'Install the app to your home screen and export a backup now and then.' },
+  local: { icon: HardDrive, title: 'Saved on this device', body: 'Your log lives on this phone and works offline. Export a backup now and then (Your data → Export backup) and keep it in Files or iCloud Drive.' },
 }
 
 export default function SettingsScreen() {

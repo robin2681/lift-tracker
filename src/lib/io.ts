@@ -37,6 +37,16 @@ export async function saveFile(filename: string, data: string, type: string) {
     await dl.save({ filename, data: new Blob([data], { type }) })
     return
   }
+  // iPhone home-screen apps can't download files directly; the share sheet offers "Save to Files".
+  const file = new File([data], filename, { type })
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: filename })
+      return
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') throw e
+    }
+  }
   const url = URL.createObjectURL(new Blob([data], { type }))
   const a = Object.assign(document.createElement('a'), { href: url, download: filename })
   document.body.append(a)

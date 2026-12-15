@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { ChevronRight, Dumbbell, Flame, Play, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { WorkoutCard } from '@/components/Details'
+import { InstallHint } from '@/components/InstallHint'
 import { blankRoutine, copyProgram, startWorkout } from '@/lib/actions'
 import { useNow } from '@/lib/hooks'
 import { PROGRAMS } from '@/lib/programs'
@@ -44,6 +45,8 @@ export default function HomeScreen() {
           </div>
         )}
       </header>
+
+      <InstallHint />
 
       {active ? (
         <button
