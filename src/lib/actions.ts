@@ -1,7 +1,7 @@
 import { PROGRAMS } from './programs'
 import { getDoc, getState, put, remove, exerciseInfo } from './store'
 import { lastSession } from './stats'
-import type {
+import type { MobilitySession,
   BodyMonth, CustomExercise, Equipment, ExerciseType, Routine, RoutineExercise, RoutineSet, SetEntry, SetType, Settings,
   Workout, WorkoutExercise,
 } from './types'
@@ -235,3 +235,10 @@ export function deleteBodyWeight(date: string) {
 export function updateSettings(changes: Partial<Settings>) {
   put<Settings>({ ...getState().settings, ...changes, kind: 'settings', id: 'settings' })
 }
+
+/* ---------- mobility ---------- */
+
+export function logMobility(routineId: string, name: string, startedAt: number, seconds: number, moves: number) {
+  return put<MobilitySession>({ kind: 'mobility', id: uid('m'), updatedAt: 0, routineId, name, startedAt, seconds: Math.round(seconds), moves })
+}
+export const deleteMobility = (id: string) => remove(id)

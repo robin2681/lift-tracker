@@ -101,9 +101,28 @@ export interface Settings extends Base {
   weeklyGoal: number
   bar: Record<Unit, number>
   plates: Record<Unit, number[]>
+  /** Your own form-video links, by exercise or mobility-move id. */
+  videos: Record<string, string>
+  mobilityCheck: MobilityCheck | null
 }
 
-export type Doc = Workout | Routine | CustomExercise | BodyMonth | Settings
+/** Answers to the mobility self-check: 0 = good, 1 = a bit limited, 2 = tight. */
+export interface MobilityCheck {
+  at: number
+  scores: Record<string, number>
+}
+
+/** One finished mobility routine. */
+export interface MobilitySession extends Base {
+  kind: 'mobility'
+  routineId: string
+  name: string
+  startedAt: number
+  seconds: number
+  moves: number
+}
+
+export type Doc = Workout | Routine | CustomExercise | BodyMonth | Settings | MobilitySession
 
 export const DEFAULT_SETTINGS: Omit<Settings, 'id' | 'updatedAt'> = {
   kind: 'settings',
@@ -117,4 +136,6 @@ export const DEFAULT_SETTINGS: Omit<Settings, 'id' | 'updatedAt'> = {
   weeklyGoal: 3,
   bar: { lb: 45, kg: 20 },
   plates: { lb: [45, 35, 25, 10, 5, 2.5], kg: [25, 20, 15, 10, 5, 2.5, 1.25] },
+  videos: {},
+  mobilityCheck: null,
 }

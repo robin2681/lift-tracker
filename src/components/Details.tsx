@@ -1,13 +1,16 @@
 import { useMemo, useState } from 'react'
-import { Clock, Copy, Dumbbell, Pencil, Play, Save, Trash2, Trophy } from 'lucide-react'
+import { Clock, Copy, Dumbbell, Pencil, PersonStanding, Play, Save, Trash2, Trophy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Segmented } from '@/components/ui/switch'
 import { LineChart, type Point } from '@/components/charts'
+import { FormGuide } from '@/components/FormGuide'
 import { deleteExercise, deleteWorkout, saveWorkoutAsRoutine, startWorkout, updateExercise } from '@/lib/actions'
 import { EQUIPMENT } from '@/lib/exercises'
 import { useAnalysis } from '@/lib/hooks'
+import { routineForMuscles, routineMinutes } from '@/lib/mobility'
+import { playRoutine } from '@/lib/player'
 import { navigate } from '@/lib/route'
 import { closeSheet, openSheet } from '@/lib/sheets'
 import { PR_LABEL, sessionsFor, setVolume, workoutSetCount, workoutVolume, type Records } from '@/lib/stats'
@@ -39,6 +42,7 @@ export function ExerciseDetail({ id }: { id: string }) {
         : [{ value: 'time', label: 'Longest' }]
   const [metric, setMetric] = useState<Metric>(metrics[0].value)
   const [name, setName] = useState(info.name)
+  const [tab, setTab] = useState<'how' | 'stats'>(sessions.length ? 'stats' : 'how')
 
   const points: Point[] = useMemo(() => {
     return [...sessions].reverse().map(({ workout, sets }) => {
@@ -79,6 +83,9 @@ export function ExerciseDetail({ id }: { id: string }) {
         </DialogDescription>
       </DialogHeader>
 
+      <Segmented label="Section" value={tab} onChange={setTab} options={[{ value: 'how', label: 'How to & video' }, { value: 'stats', label: 'History & records' }]} />
+
+      {tab === 'how' ? <FormGuide id={id} /> : <>
       <div className="grid grid-cols-3 gap-2">
         {tiles.filter((t) => t[0]).map(([l, v, sub]) => (
           <div key={l} className="rounded-lg bg-secondary p-3">
@@ -155,11 +162,26 @@ export function ExerciseDetail({ id }: { id: string }) {
           )}
         </section>
       )}
+      </>}
     </div>
   )
 }
 
 /* ---------- workout ---------- */
+
+function CoolDown({ muscles }: { muscles: string[] }) {
+  const r = routineForMuscles(muscles, 'cooldown')
+  return (
+    <button
+      onClick={() => playRoutine(r.id)}
+      className="mt-4 flex h-12 w-full items-center gap-2 rounded-xl bg-white/20 px-4 text-left font-semibold outline-none focus-visible:ring-2 focus-visible:ring-white active:scale-[0.99]"
+    >
+      <PersonStanding className="size-5 shrink-0" />
+      <span className="min-w-0 flex-1 truncate">Cool down · {routineMinutes(r)} min guided stretch</span>
+      <Play className="size-4 shrink-0 fill-current" />
+    </button>
+  )
+}
 
 export function WorkoutDetail({ id }: { id: string }) {
   const { settings, active } = useApp()
@@ -189,6 +211,7 @@ export function WorkoutDetail({ id }: { id: string }) {
           <Trophy className="mb-2 size-8" />
           <div className="font-display text-3xl font-extrabold leading-tight">Workout complete</div>
           <div className="opacity-85">{prList.length ? `${prList.length} new personal record${prList.length > 1 ? 's' : ''}` : 'Logged and saved'}</div>
+          <CoolDown muscles={w.exercises.map((e) => exerciseInfo(e.exerciseId).muscle)} />
         </div>
       )}
       <DialogHeader>

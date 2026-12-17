@@ -8,6 +8,10 @@ export type Sheet =
   | { kind: 'routine'; routine: Routine }
   | { kind: 'plates'; kg?: number }
   | { kind: 'onerm' }
+  | { kind: 'form'; id: string }
+  | { kind: 'move'; id: string }
+  | { kind: 'mroutine'; id: string }
+  | { kind: 'mcheck' }
   | null
 
 let stack: Sheet[] = []
@@ -20,6 +24,10 @@ export const openSheet = (s: Sheet) => {
 }
 export const closeSheet = () => {
   stack = stack.slice(0, -1)
+  emit()
+}
+export const closeAllSheets = () => {
+  stack = []
   emit()
 }
 export function useSheets() {

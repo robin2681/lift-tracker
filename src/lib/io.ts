@@ -230,7 +230,7 @@ export function importCSV(text: string, fileUnit: Unit, dryRun = false): ImportR
 export function importBackup(text: string) {
   const data = JSON.parse(text) as { app?: string; docs?: Doc[] }
   if (data.app !== 'lift-tracker' || !Array.isArray(data.docs)) throw new Error('That isn’t a Lift tracker backup.')
-  const ok = data.docs.filter((d) => d && typeof d.id === 'string' && ['workout', 'routine', 'exercise', 'body', 'settings'].includes(d.kind))
+  const ok = data.docs.filter((d) => d && typeof d.id === 'string' && ['workout', 'routine', 'exercise', 'body', 'settings', 'mobility'].includes(d.kind))
   putMany(ok)
   return ok.length
 }

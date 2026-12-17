@@ -1,10 +1,13 @@
-import { ChartLine, ChevronUp, History, House, Settings as Cog, Timer, Trophy } from 'lucide-react'
+import { ChartLine, ChevronUp, History, House, PersonStanding, Settings as Cog, Timer, Trophy } from 'lucide-react'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { ExerciseDetail, WorkoutDetail } from '@/components/Details'
+import { FormSheet, MoveSheet } from '@/components/FormGuide'
+import { MobilityPlayer } from '@/components/MobilityPlayer'
 import { RoutineEditor } from '@/components/RoutineEditor'
 import { OneRepMax, PlateCalculator } from '@/components/Tools'
 import { useNow } from '@/lib/hooks'
 import { navigate, useRoute, type Route } from '@/lib/route'
+import { usePlayer } from '@/lib/player'
 import { closeSheet, useSheets } from '@/lib/sheets'
 import { useApp } from '@/lib/store'
 import { useRest } from '@/lib/timer'
@@ -13,6 +16,7 @@ import { fmtClock } from '@/lib/units'
 import { cn } from '@/lib/utils'
 import HomeScreen from '@/screens/Home'
 import HistoryScreen from '@/screens/History'
+import MobilityScreen, { MobilityCheckSheet, MobilityRoutineSheet } from '@/screens/Mobility'
 import ProgressScreen from '@/screens/Progress'
 import SettingsScreen from '@/screens/Settings'
 import WorkoutScreen from '@/screens/Workout'
@@ -20,6 +24,7 @@ import WorkoutScreen from '@/screens/Workout'
 const TABS: { route: Route; label: string; Icon: typeof House }[] = [
   { route: 'home', label: 'Home', Icon: House },
   { route: 'history', label: 'History', Icon: History },
+  { route: 'mobility', label: 'Mobility', Icon: PersonStanding },
   { route: 'progress', label: 'Progress', Icon: ChartLine },
   { route: 'settings', label: 'Settings', Icon: Cog },
 ]
@@ -27,6 +32,7 @@ const TABS: { route: Route; label: string; Icon: typeof House }[] = [
 export default function App() {
   const route = useRoute()
   const { ready, active } = useApp()
+  const playing = usePlayer()
 
   if (!ready) return <div className="grid h-full place-items-center text-muted-foreground">Loading your log…</div>
 
@@ -39,6 +45,7 @@ export default function App() {
           <main className="flex-1 px-4 pb-44 pt-[max(20px,env(safe-area-inset-top))]">
             {route === 'home' && <HomeScreen />}
             {route === 'history' && <HistoryScreen />}
+            {route === 'mobility' && <MobilityScreen />}
             {route === 'progress' && <ProgressScreen />}
             {route === 'settings' && <SettingsScreen />}
           </main>
@@ -65,6 +72,7 @@ export default function App() {
           </div>
         </div>
       )}
+      {playing && <MobilityPlayer key={playing} routineId={playing} />}
       <SheetHost />
       <Toaster />
     </>
@@ -94,7 +102,7 @@ function ResumeBar({ name, startedAt }: { name: string; startedAt: number }) {
 function SheetHost() {
   const stack = useSheets()
   const top = stack.at(-1)
-  const tall = top && (top.kind === 'exercise' || top.kind === 'workout' || top.kind === 'routine')
+  const tall = top && (top.kind === 'exercise' || top.kind === 'workout' || top.kind === 'routine' || top.kind === 'form' || top.kind === 'mroutine')
   return (
     <Dialog open={!!top} onOpenChange={(o) => !o && closeSheet()}>
       <DialogContent
@@ -107,6 +115,10 @@ function SheetHost() {
         {top?.kind === 'routine' && <RoutineEditor routine={top.routine} />}
         {top?.kind === 'plates' && <PlateCalculator kg={top.kg} />}
         {top?.kind === 'onerm' && <OneRepMax />}
+        {top?.kind === 'form' && <FormSheet id={top.id} />}
+        {top?.kind === 'move' && <MoveSheet id={top.id} />}
+        {top?.kind === 'mroutine' && <MobilityRoutineSheet id={top.id} />}
+        {top?.kind === 'mcheck' && <MobilityCheckSheet />}
       </DialogContent>
     </Dialog>
   )

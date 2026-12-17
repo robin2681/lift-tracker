@@ -14,11 +14,13 @@ import { toast } from '@/lib/toast'
 import type { Routine } from '@/lib/types'
 import { fmtClock, fmtDate, startOfWeek } from '@/lib/units'
 import { cn } from '@/lib/utils'
+import { SuggestionCard, suggestMobility } from '@/screens/Mobility'
 
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
 export default function HomeScreen() {
-  const { active, routines, workouts, settings } = useApp()
+  const st = useApp()
+  const { active, routines, workouts, settings } = st
   const now = useNow()
   const week = startOfWeek()
   const thisWeek = workouts.filter((w) => w.startedAt >= week)
@@ -100,6 +102,14 @@ export default function HomeScreen() {
         <div className="mt-4 h-2 overflow-hidden rounded-full bg-secondary" role="progressbar" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={thisWeek.length} aria-label="Weekly goal">
           <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${Math.min(100, (thisWeek.length / goal) * 100)}%` }} />
         </div>
+      </section>
+
+      <section className="space-y-2">
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-lg font-bold">Mobility</h2>
+          <a href="#mobility" className="text-sm font-semibold text-primary outline-none focus-visible:underline">See all</a>
+        </div>
+        <SuggestionCard s={suggestMobility(st)} />
       </section>
 
       <section className="space-y-3">

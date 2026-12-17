@@ -84,22 +84,37 @@ export function unlockAudio() {
 function alertDone() {
   const s = getState().settings
   if (s.vibrate) navigator.vibrate?.([180, 90, 180])
-  if (!s.sound || !ctx) return
+  if (s.sound) tones([880, 880, 1320])
+}
+
+function tones(freqs: number[], gap = 0.18) {
+  if (!ctx) return
   try {
     const t = ctx.currentTime
-    for (const [i, f] of [880, 880, 1320].entries()) {
+    for (const [i, f] of freqs.entries()) {
       const o = ctx.createOscillator()
       const g = ctx.createGain()
       o.frequency.value = f
       o.type = 'sine'
-      g.gain.setValueAtTime(0.0001, t + i * 0.18)
-      g.gain.exponentialRampToValueAtTime(0.35, t + i * 0.18 + 0.02)
-      g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.18 + 0.16)
+      g.gain.setValueAtTime(0.0001, t + i * gap)
+      g.gain.exponentialRampToValueAtTime(0.35, t + i * gap + 0.02)
+      g.gain.exponentialRampToValueAtTime(0.0001, t + i * gap + 0.16)
       o.connect(g).connect(ctx.destination)
-      o.start(t + i * 0.18)
-      o.stop(t + i * 0.18 + 0.17)
+      o.start(t + i * gap)
+      o.stop(t + i * gap + 0.17)
     }
   } catch { /* ignore */ }
+}
+
+/** Short cues for guided mobility: a tick, a start tone, a switch-sides tone and a finish chime. */
+export function cue(kind: 'tick' | 'go' | 'switch' | 'done') {
+  const s = getState().settings
+  if (s.vibrate && kind !== 'tick') navigator.vibrate?.(kind === 'done' ? [180, 90, 180] : 120)
+  if (!s.sound) return
+  if (kind === 'tick') tones([660])
+  else if (kind === 'go') tones([990])
+  else if (kind === 'switch') tones([880, 1100])
+  else tones([880, 1100, 1320])
 }
 
 /* ---------- keep the screen on during a workout ---------- */

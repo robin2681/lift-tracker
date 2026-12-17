@@ -11,7 +11,7 @@ import Dexie from 'dexie'
 import { useSyncExternalStore } from 'react'
 import { LIBRARY_BY_ID, matchLibrary } from './exercises'
 import {
-  DEFAULT_SETTINGS, type BodyEntry, type CustomExercise, type Doc, type ExerciseInfo, type Routine, type Settings, type Workout,
+  DEFAULT_SETTINGS, type BodyEntry, type CustomExercise, type Doc, type ExerciseInfo, type Routine, type MobilitySession, type Settings, type Workout,
 } from './types'
 import { LB, uid } from './units'
 
@@ -30,6 +30,7 @@ export interface AppState {
   exercises: Map<string, ExerciseInfo>
   body: BodyEntry[] // oldest first
   settings: Settings
+  mobility: MobilitySession[] // newest first
 }
 
 const docs = new Map<string, Doc>()
@@ -46,6 +47,7 @@ function build(): AppState {
   const custom: CustomExercise[] = []
   const body: BodyEntry[] = []
   let settings: Settings | null = null
+  const mobility: MobilitySession[] = []
   for (const d of docs.values()) {
     if (d.deleted) continue
     if (d.kind === 'workout') (d.endedAt ? workouts : actives).push(d)
@@ -53,7 +55,9 @@ function build(): AppState {
     else if (d.kind === 'exercise') custom.push(d)
     else if (d.kind === 'body') body.push(...d.entries)
     else if (d.kind === 'settings') settings = d
+    else if (d.kind === 'mobility') mobility.push(d)
   }
+  mobility.sort((a, b) => b.startedAt - a.startedAt)
   workouts.sort((a, b) => b.startedAt - a.startedAt)
   actives.sort((a, b) => b.startedAt - a.startedAt)
   routines.sort((a, b) => b.lastUsedAt - a.lastUsedAt || a.name.localeCompare(b.name))
@@ -72,6 +76,7 @@ function build(): AppState {
     exercises,
     body,
     settings: { ...DEFAULT_SETTINGS, ...(settings ?? {}), id: 'settings', updatedAt: (settings as Settings | null)?.updatedAt ?? 0 } as Settings,
+    mobility,
   }
 }
 
@@ -214,7 +219,7 @@ function setSync(s: SyncStatus) {
   }
 }
 
-const KINDS = new Set(['workout', 'routine', 'exercise', 'body', 'settings'])
+const KINDS = new Set(['workout', 'routine', 'exercise', 'body', 'settings', 'mobility'])
 
 async function startSync() {
   const claude = (window as unknown as { claude?: { use(n: string): Promise<unknown> } }).claude

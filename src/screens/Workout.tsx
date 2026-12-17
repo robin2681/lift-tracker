@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowDown, ArrowUp, Check, ChevronDown, Delete, Disc3, Ellipsis, Flame, History, Link2, Link2Off, NotebookPen, Plus,
-  Repeat2, Sparkles, Timer, Trash2, Trophy, X,
+  PersonStanding, Play, PlayCircle, Repeat2, Sparkles, Timer, Trash2, Trophy, X,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -11,6 +11,8 @@ import {
   addExercises, addSet, discardWorkout, finishWorkout, newExercise, routineChanged, updateSet, updateWorkout,
 } from '@/lib/actions'
 import { useAnalysis, useNow } from '@/lib/hooks'
+import { routineForMuscles, routineMinutes } from '@/lib/mobility'
+import { playRoutine } from '@/lib/player'
 import { navigate } from '@/lib/route'
 import { openSheet } from '@/lib/sheets'
 import { livePRs, PR_LABEL, suggest, warmupSets, workoutVolume, type PRKind } from '@/lib/stats'
@@ -126,6 +128,8 @@ export default function WorkoutScreen() {
           </div>
         )}
 
+        {!isEdit && groups.length > 0 && !workout.exercises.some((e) => e.sets.some((x) => x.done)) && <WarmUpChip workout={workout} />}
+
         {groups.map((ex, i) => {
           const inSS = !!ex.supersetId
           const firstOfSS = inSS && groups[i - 1]?.supersetId !== ex.supersetId
@@ -211,6 +215,23 @@ export default function WorkoutScreen() {
       <SetMenu workout={workout} sel={setMenuFor} onClose={() => setSetMenuFor(null)} />
       <ConfirmDialog confirm={confirm} onClose={() => setConfirm(null)} />
     </div>
+  )
+}
+
+function WarmUpChip({ workout }: { workout: Workout }) {
+  const r = routineForMuscles(workout.exercises.map((e) => exerciseInfo(e.exerciseId).muscle), 'warmup')
+  return (
+    <button
+      onClick={() => playRoutine(r.id)}
+      className="flex w-full items-center gap-3 rounded-2xl bg-card px-4 py-3 text-left outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <PersonStanding className="size-5 shrink-0 text-primary" />
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">Warm up first</span>
+        <span className="block truncate text-sm text-muted-foreground">{r.name} · {routineMinutes(r)} min, guided</span>
+      </span>
+      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"><Play className="ml-0.5 size-4 fill-current" /></span>
+    </button>
   )
 }
 
@@ -345,6 +366,13 @@ function ExerciseCard({
               <>Last {fmtDate(last.workout.startedAt, { month: 'short', day: 'numeric' })}: <span className="text-foreground">{summarise(last.sets, info, unit)}</span></>
             ) : 'First time: set your baseline'}
           </p>
+        </button>
+        <button
+          onClick={() => openSheet({ kind: 'form', id: ex.exerciseId })}
+          aria-label={`${info.name} form and video`}
+          className="mt-1 grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <PlayCircle className="size-4" />
         </button>
         <button
           onClick={onRest}
@@ -807,6 +835,7 @@ function ExerciseMenu({
         </DialogHeader>
         {ex && info && (
           <>
+            <MenuItem icon={PlayCircle} onClick={() => { onClose(); openSheet({ kind: 'form', id: ex.exerciseId }) }}>How to do it & video</MenuItem>
             <MenuItem icon={History} onClick={() => { onClose(); openSheet({ kind: 'exercise', id: ex.exerciseId }) }}>History, records & charts</MenuItem>
             {info.type === 'weight' && firstWork && (
               <MenuItem
