@@ -2,17 +2,23 @@ import { useSyncExternalStore } from 'react'
 import { closeAllSheets } from './sheets'
 import { unlockAudio } from './timer'
 
-/** The guided mobility routine that is playing, if any. */
-let current: string | null = null
+/** The full-screen guided session that is open, if any. */
+export type Playing =
+  | { kind: 'mobility'; id: string }
+  | { kind: 'timer'; activity: string; minutes: number }
+  | { kind: 'breath'; pattern: string; minutes: number }
+
+let current: Playing | null = null
 const subs = new Set<() => void>()
 const emit = () => subs.forEach((s) => s())
 
-export function playRoutine(routineId: string) {
+export function play(p: Playing) {
   unlockAudio()
   closeAllSheets()
-  current = routineId
+  current = p
   emit()
 }
+export const playRoutine = (id: string) => play({ kind: 'mobility', id })
 export function stopRoutine() {
   current = null
   emit()

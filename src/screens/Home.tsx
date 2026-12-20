@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { ChevronRight, Dumbbell, Flame, Play, Plus } from 'lucide-react'
+import { ChevronRight, Dumbbell, Flame, Play, Plus, Settings as Cog } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { WorkoutCard } from '@/components/Details'
 import { InstallHint } from '@/components/InstallHint'
@@ -41,11 +41,16 @@ export default function HomeScreen() {
           <p className="text-sm font-medium text-muted-foreground">{fmtDate(now, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
           <h1 className="font-display text-4xl font-extrabold leading-[1.05] tracking-tight">{active ? 'Keep going' : 'Ready to lift?'}</h1>
         </div>
-        {streak > 0 && (
-          <div className="flex shrink-0 items-center gap-1.5 rounded-full bg-card px-3 py-2 text-sm font-semibold" title="Weeks in a row with at least one workout">
-            <Flame className="size-4 text-primary" /> {streak} wk
-          </div>
-        )}
+        <div className="flex shrink-0 items-center gap-2">
+          {streak > 0 && (
+            <div className="flex items-center gap-1.5 rounded-full bg-card px-3 py-2 text-sm font-semibold" title="Weeks in a row with at least one workout">
+              <Flame className="size-4 text-primary" /> {streak} wk
+            </div>
+          )}
+          <a href="#settings" aria-label="Settings" className="grid size-10 place-items-center rounded-full bg-card text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+            <Cog className="size-5" />
+          </a>
+        </div>
       </header>
 
       <InstallHint />

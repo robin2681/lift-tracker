@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
-export type Route = 'home' | 'history' | 'mobility' | 'progress' | 'settings' | 'workout'
-const ROUTES: Route[] = ['home', 'history', 'mobility', 'progress', 'settings', 'workout']
+export type Route = 'home' | 'history' | 'mobility' | 'recovery' | 'progress' | 'settings' | 'workout'
+const ROUTES: Route[] = ['home', 'history', 'mobility', 'recovery', 'progress', 'settings', 'workout']
 
 function read(): Route {
   const h = location.hash.slice(1) as Route

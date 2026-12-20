@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Clock, Copy, Dumbbell, Pencil, PersonStanding, Play, Save, Trash2, Trophy } from 'lucide-react'
+import { Clock, Dumbbell, Pencil, PersonStanding, Play, Save, Share2, Trash2, Trophy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -105,6 +105,12 @@ export function ExerciseDetail({ id }: { id: string }) {
         <p className="rounded-lg border border-dashed border-border p-5 text-center text-sm text-muted-foreground">Log this exercise once and its charts and records appear here.</p>
       )}
 
+      {used && (
+        <Button variant="secondary" onClick={() => openSheet({ kind: 'share', target: { type: 'exercise', id } })}>
+          <Share2 className="size-4" /> Share progress
+        </Button>
+      )}
+
       {info.type === 'weight' && rec.repMaxes.size > 0 && (
         <section>
           <h3 className="mb-2 font-display font-bold">Rep records</h3>
@@ -193,16 +199,6 @@ export function WorkoutDetail({ id }: { id: string }) {
   const prList = w.exercises.flatMap((e) => e.sets.filter((s) => prs.has(s.id)).map((s) => ({ e, s, kinds: prs.get(s.id)! })))
   const fresh = Date.now() - w.endedAt < 10 * 60_000
 
-  const text = () =>
-    [
-      `${w.name} · ${fmtDate(w.startedAt)}`,
-      `${fmtMinutes(w.endedAt - w.startedAt)} · ${workoutSetCount(w)} sets · ${fmtThousands(toDisplay(workoutVolume(w), u))} ${u}`,
-      '',
-      ...w.exercises.map((e) => {
-        const info = exerciseInfo(e.exerciseId)
-        return `${info.name}\n${e.sets.map((s, i) => `  ${TYPE_TAG[s.type] ?? i + 1}. ${setText(s, info, u)}${prs.has(s.id) ? ' (PR)' : ''}`).join('\n')}`
-      }),
-    ].join('\n')
 
   return (
     <div className="flex flex-col gap-5">
@@ -211,6 +207,12 @@ export function WorkoutDetail({ id }: { id: string }) {
           <Trophy className="mb-2 size-8" />
           <div className="font-display text-3xl font-extrabold leading-tight">Workout complete</div>
           <div className="opacity-85">{prList.length ? `${prList.length} new personal record${prList.length > 1 ? 's' : ''}` : 'Logged and saved'}</div>
+          <button
+            onClick={() => openSheet({ kind: 'share', target: { type: 'workout', id: w.id } })}
+            className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-white font-semibold text-primary outline-none focus-visible:ring-2 focus-visible:ring-white active:scale-[0.99]"
+          >
+            <Share2 className="size-5" /> Share your workout
+          </button>
           <CoolDown muscles={w.exercises.map((e) => exerciseInfo(e.exerciseId).muscle)} />
         </div>
       )}
@@ -289,18 +291,8 @@ export function WorkoutDetail({ id }: { id: string }) {
         <Button variant="secondary" onClick={() => { setEditing(w.id); closeSheet(); navigate('workout') }}>
           <Pencil className="size-4" /> Edit
         </Button>
-        <Button
-          variant="secondary"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(text())
-              toast({ title: 'Copied', body: 'Paste it into a message or your notes' })
-            } catch {
-              toast({ title: 'Couldn’t copy here' })
-            }
-          }}
-        >
-          <Copy className="size-4" /> Copy as text
+        <Button variant="secondary" onClick={() => openSheet({ kind: 'share', target: { type: 'workout', id: w.id } })}>
+          <Share2 className="size-4" /> Share
         </Button>
       </div>
       {active && <p className="-mt-3 text-center text-xs text-muted-foreground">Finish your current workout to repeat this one.</p>}

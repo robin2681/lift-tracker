@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ChevronRight, Plus, Search, Trash2 } from 'lucide-react'
+import { ChevronRight, Plus, Search, Share2, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -53,7 +53,12 @@ export default function ProgressScreen() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-4xl font-extrabold leading-[1.05] tracking-tight">Progress</h1>
+      <header className="flex items-end justify-between gap-3">
+        <h1 className="font-display text-4xl font-extrabold leading-[1.05] tracking-tight">Progress</h1>
+        <Button variant="secondary" size="sm" className="rounded-full" onClick={() => openSheet({ kind: 'share', target: { type: 'week' } })}>
+          <Share2 className="size-4" /> Share week
+        </Button>
+      </header>
 
       <div className="grid grid-cols-3 gap-2">
         {[

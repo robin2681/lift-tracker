@@ -1,14 +1,18 @@
-import { ChartLine, ChevronUp, History, House, PersonStanding, Settings as Cog, Timer, Trophy } from 'lucide-react'
+import { useEffect } from 'react'
+import { BatteryCharging, ChartLine, ChevronUp, History, House, PersonStanding, Timer, Trophy } from 'lucide-react'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { ExerciseDetail, WorkoutDetail } from '@/components/Details'
 import { FormSheet, MoveSheet } from '@/components/FormGuide'
 import { MobilityPlayer } from '@/components/MobilityPlayer'
+import { BreathSession, RecoveryTimer } from '@/components/RecoveryPlayers'
 import { RoutineEditor } from '@/components/RoutineEditor'
+import { IncomingSheet, ShareSheet } from '@/components/ShareSheet'
 import { OneRepMax, PlateCalculator } from '@/components/Tools'
 import { useNow } from '@/lib/hooks'
 import { navigate, useRoute, type Route } from '@/lib/route'
 import { usePlayer } from '@/lib/player'
-import { closeSheet, useSheets } from '@/lib/sheets'
+import { readIncoming } from '@/lib/routinelink'
+import { closeSheet, openSheet, useSheets } from '@/lib/sheets'
 import { useApp } from '@/lib/store'
 import { useRest } from '@/lib/timer'
 import { useToasts } from '@/lib/toast'
@@ -18,6 +22,7 @@ import HomeScreen from '@/screens/Home'
 import HistoryScreen from '@/screens/History'
 import MobilityScreen, { MobilityCheckSheet, MobilityRoutineSheet } from '@/screens/Mobility'
 import ProgressScreen from '@/screens/Progress'
+import RecoveryScreen, { ActivitySheet, CheckInSheet } from '@/screens/Recovery'
 import SettingsScreen from '@/screens/Settings'
 import WorkoutScreen from '@/screens/Workout'
 
@@ -25,14 +30,29 @@ const TABS: { route: Route; label: string; Icon: typeof House }[] = [
   { route: 'home', label: 'Home', Icon: House },
   { route: 'history', label: 'History', Icon: History },
   { route: 'mobility', label: 'Mobility', Icon: PersonStanding },
+  { route: 'recovery', label: 'Recovery', Icon: BatteryCharging },
   { route: 'progress', label: 'Progress', Icon: ChartLine },
-  { route: 'settings', label: 'Settings', Icon: Cog },
 ]
 
 export default function App() {
   const route = useRoute()
   const { ready, active } = useApp()
   const playing = usePlayer()
+
+  // A shared routine link (#r=…) opens a preview so it can be added in one tap.
+  useEffect(() => {
+    if (!ready) return
+    const check = () => {
+      const inc = readIncoming(location.hash)
+      if (!inc) return
+      history.replaceState(null, '', '#home')
+      dispatchEvent(new HashChangeEvent('hashchange'))
+      openSheet({ kind: 'incoming', inc })
+    }
+    check()
+    addEventListener('hashchange', check)
+    return () => removeEventListener('hashchange', check)
+  }, [ready])
 
   if (!ready) return <div className="grid h-full place-items-center text-muted-foreground">Loading your log…</div>
 
@@ -46,6 +66,7 @@ export default function App() {
             {route === 'home' && <HomeScreen />}
             {route === 'history' && <HistoryScreen />}
             {route === 'mobility' && <MobilityScreen />}
+            {route === 'recovery' && <RecoveryScreen />}
             {route === 'progress' && <ProgressScreen />}
             {route === 'settings' && <SettingsScreen />}
           </main>
@@ -72,7 +93,9 @@ export default function App() {
           </div>
         </div>
       )}
-      {playing && <MobilityPlayer key={playing} routineId={playing} />}
+      {playing?.kind === 'mobility' && <MobilityPlayer key={playing.id} routineId={playing.id} />}
+      {playing?.kind === 'timer' && <RecoveryTimer key={playing.activity} activity={playing.activity} minutes={playing.minutes} />}
+      {playing?.kind === 'breath' && <BreathSession key={playing.pattern} pattern={playing.pattern} minutes={playing.minutes} />}
       <SheetHost />
       <Toaster />
     </>
@@ -102,7 +125,7 @@ function ResumeBar({ name, startedAt }: { name: string; startedAt: number }) {
 function SheetHost() {
   const stack = useSheets()
   const top = stack.at(-1)
-  const tall = top && (top.kind === 'exercise' || top.kind === 'workout' || top.kind === 'routine' || top.kind === 'form' || top.kind === 'mroutine')
+  const tall = top && (top.kind === 'exercise' || top.kind === 'workout' || top.kind === 'routine' || top.kind === 'form' || top.kind === 'mroutine' || top.kind === 'checkin' || top.kind === 'share')
   return (
     <Dialog open={!!top} onOpenChange={(o) => !o && closeSheet()}>
       <DialogContent
@@ -119,6 +142,10 @@ function SheetHost() {
         {top?.kind === 'move' && <MoveSheet id={top.id} />}
         {top?.kind === 'mroutine' && <MobilityRoutineSheet id={top.id} />}
         {top?.kind === 'mcheck' && <MobilityCheckSheet />}
+        {top?.kind === 'checkin' && <CheckInSheet />}
+        {top?.kind === 'share' && <ShareSheet target={top.target} />}
+        {top?.kind === 'incoming' && <IncomingSheet inc={top.inc} />}
+        {top?.kind === 'activity' && <ActivitySheet id={top.id} />}
       </DialogContent>
     </Dialog>
   )

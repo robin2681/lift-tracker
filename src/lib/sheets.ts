@@ -1,5 +1,13 @@
 import { useSyncExternalStore } from 'react'
+import type { Incoming } from './routinelink'
 import type { Routine } from './types'
+
+export type ShareTarget =
+  | { type: 'workout'; id: string }
+  | { type: 'exercise'; id: string }
+  | { type: 'week' }
+  | { type: 'routine'; routine: Routine }
+  | { type: 'mobility'; routineId: string; mins: number; moves: number }
 
 /** Detail sheets that can be opened from anywhere in the app. */
 export type Sheet =
@@ -12,6 +20,10 @@ export type Sheet =
   | { kind: 'move'; id: string }
   | { kind: 'mroutine'; id: string }
   | { kind: 'mcheck' }
+  | { kind: 'checkin' }
+  | { kind: 'share'; target: ShareTarget }
+  | { kind: 'incoming'; inc: Incoming }
+  | { kind: 'activity'; id: string }
   | null
 
 let stack: Sheet[] = []

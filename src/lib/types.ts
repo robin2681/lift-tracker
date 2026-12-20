@@ -122,7 +122,26 @@ export interface MobilitySession extends Base {
   moves: number
 }
 
-export type Doc = Workout | Routine | CustomExercise | BodyMonth | Settings | MobilitySession
+export interface RecoveryActivity {
+  id: string
+  type: string // see ACTIVITIES in recovery.ts
+  minutes: number
+  at: number
+}
+
+/** One day of recovery: the morning check-in plus anything done to recover. */
+export interface RecoveryDay extends Base {
+  kind: 'recovery'
+  date: string // YYYY-MM-DD, local
+  sleepHours: number | null
+  sleepQuality: number | null // 1 (poor) – 5 (great)
+  energy: number | null // 1 (drained) – 5 (great)
+  soreness: number | null // 1 (none) – 5 (very sore)
+  stress: number | null // 1 (calm) – 5 (very stressed)
+  activities: RecoveryActivity[]
+}
+
+export type Doc = Workout | Routine | CustomExercise | BodyMonth | Settings | MobilitySession | RecoveryDay
 
 export const DEFAULT_SETTINGS: Omit<Settings, 'id' | 'updatedAt'> = {
   kind: 'settings',

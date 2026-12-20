@@ -34,14 +34,14 @@ export function setsCSV() {
  * else a normal download. Inside a page that can't download (e.g. a shared link), copy the text instead.
  * Returns 'copied' when it fell back to the clipboard.
  */
-export async function saveFile(filename: string, data: string, type: string): Promise<'saved' | 'copied'> {
+export async function saveFile(filename: string, data: string | Blob, type: string): Promise<'saved' | 'copied'> {
   const claude = (window as unknown as { claude?: { use(n: string): Promise<unknown> } }).claude
   const dl = claude?.use ? ((await claude.use('downloads')) as { save(o: { filename: string; data: Blob | string }): Promise<unknown> } | null) : null
   if (dl) {
-    await dl.save({ filename, data: new Blob([data], { type }) })
+    await dl.save({ filename, data: typeof data === 'string' ? new Blob([data], { type }) : data })
     return 'saved'
   }
-  if (window.top !== window.self) {
+  if (window.top !== window.self && typeof data === 'string') {
     await navigator.clipboard.writeText(data)
     return 'copied'
   }
@@ -230,7 +230,7 @@ export function importCSV(text: string, fileUnit: Unit, dryRun = false): ImportR
 export function importBackup(text: string) {
   const data = JSON.parse(text) as { app?: string; docs?: Doc[] }
   if (data.app !== 'lift-tracker' || !Array.isArray(data.docs)) throw new Error('That isn’t a Lift tracker backup.')
-  const ok = data.docs.filter((d) => d && typeof d.id === 'string' && ['workout', 'routine', 'exercise', 'body', 'settings', 'mobility'].includes(d.kind))
+  const ok = data.docs.filter((d) => d && typeof d.id === 'string' && ['workout', 'routine', 'exercise', 'body', 'settings', 'mobility', 'recovery'].includes(d.kind))
   putMany(ok)
   return ok.length
 }

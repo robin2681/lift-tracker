@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Calculator, ChevronRight, Cloud, CloudOff, Disc3, Download, FileUp, HardDrive, Minus, Plus } from 'lucide-react'
+import { Calculator, ChevronLeft, ChevronRight, Cloud, Share2, CloudOff, Disc3, Download, FileUp, HardDrive, Minus, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -11,6 +11,7 @@ import { allDocs, remove, useApp, type SyncStatus } from '@/lib/store'
 import { toast } from '@/lib/toast'
 import type { Unit } from '@/lib/types'
 import { fmt, fmtClock, todayISO } from '@/lib/units'
+import { appUrl } from '@/lib/routinelink'
 import { cn } from '@/lib/utils'
 
 const SYNC: Record<SyncStatus, { icon: typeof Cloud; title: string; body: string }> = {
@@ -30,7 +31,12 @@ export default function SettingsScreen() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-4xl font-extrabold leading-[1.05] tracking-tight">Settings</h1>
+      <div>
+        <a href="#home" className="-ml-1 mb-1 inline-flex items-center gap-1 rounded-md px-1 text-sm font-semibold text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <ChevronLeft className="size-4" /> Home
+        </a>
+        <h1 className="font-display text-4xl font-extrabold leading-[1.05] tracking-tight">Settings</h1>
+      </div>
 
       <div className={cn('flex gap-3 rounded-2xl p-4', st.sync === 'synced' ? 'bg-primary/12' : 'bg-card')}>
         <sync.icon className={cn('mt-0.5 size-6 shrink-0', st.sync === 'synced' ? 'text-primary' : 'text-muted-foreground')} />
@@ -235,6 +241,25 @@ function DataSection() {
 
 /** Claude's own share control, shown only where the page is a Claude link and you may share it. */
 function ShareRow() {
+  const url = appUrl()
+  if (url)
+    return (
+      <Button
+        size="lg"
+        className="w-full"
+        onClick={async () => {
+          try {
+            if (navigator.share) await navigator.share({ title: 'Lift Tracker', text: 'I track my lifts, mobility and recovery with this free app. Add it to your home screen:', url })
+            else {
+              await navigator.clipboard.writeText(url)
+              toast({ title: 'Link copied', body: 'Send it to a friend.' })
+            }
+          } catch { /* cancelled */ }
+        }}
+      >
+        <Share2 className="size-4" /> Invite a friend
+      </Button>
+    )
   return (
     <claude-share
       style={{

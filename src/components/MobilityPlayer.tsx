@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, PlayCircle, Pause, Play, SkipBack, SkipForward, X } from 'lucide-react'
+import { Check, PlayCircle, Pause, Play, Share2, SkipBack, SkipForward, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { logMobility } from '@/lib/actions'
 import { KIND_LABEL, READY_SEC, ROUTINE_BY_ID, stepsOf, type Step } from '@/lib/mobility'
@@ -116,7 +116,12 @@ export function MobilityPlayer({ routineId }: { routineId: string }) {
           <h2 className="font-display text-4xl font-extrabold">Nice work</h2>
           <p className="text-muted-foreground">{routine.name} · {mins} min · {completed.current.size} of {steps.length} moves</p>
         </div>
-        <Button size="lg" className="h-14 w-full text-lg" onClick={stopRoutine}>Done</Button>
+        <div className="grid shrink-0 grid-cols-2 gap-2">
+          <Button variant="secondary" size="lg" className="h-14 text-lg" onClick={() => openSheet({ kind: 'share', target: { type: 'mobility', routineId: routine.id, mins, moves: completed.current.size } })}>
+            <Share2 className="size-5" /> Share
+          </Button>
+          <Button size="lg" className="h-14 text-lg" onClick={stopRoutine}>Done</Button>
+        </div>
       </Shell>
     )
   }
@@ -178,7 +183,7 @@ export function MobilityPlayer({ routineId }: { routineId: string }) {
   )
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
+export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="fixed inset-0 z-40 bg-background" role="dialog" aria-label="Guided mobility">
       <div className="mx-auto flex h-full max-w-xl flex-col gap-3 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))]">{children}</div>
@@ -186,7 +191,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   )
 }
 
-function Ring({ frac, active, children }: { frac: number; active: boolean; children: React.ReactNode }) {
+export function Ring({ frac, active, children }: { frac: number; active: boolean; children: React.ReactNode }) {
   const r = 88
   const c = 2 * Math.PI * r
   return (

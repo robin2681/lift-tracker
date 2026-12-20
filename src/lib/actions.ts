@@ -1,7 +1,7 @@
 import { PROGRAMS } from './programs'
 import { getDoc, getState, put, remove, exerciseInfo } from './store'
 import { lastSession } from './stats'
-import type { MobilitySession,
+import type { MobilitySession, RecoveryDay,
   BodyMonth, CustomExercise, Equipment, ExerciseType, Routine, RoutineExercise, RoutineSet, SetEntry, SetType, Settings,
   Workout, WorkoutExercise,
 } from './types'
@@ -242,3 +242,30 @@ export function logMobility(routineId: string, name: string, startedAt: number, 
   return put<MobilitySession>({ kind: 'mobility', id: uid('m'), updatedAt: 0, routineId, name, startedAt, seconds: Math.round(seconds), moves })
 }
 export const deleteMobility = (id: string) => remove(id)
+
+/* ---------- recovery ---------- */
+
+const recoveryId = (date: string) => `rec-${date}`
+
+function recoveryDay(date: string): RecoveryDay {
+  const cur = getDoc<RecoveryDay>(recoveryId(date))
+  return cur && !cur.deleted
+    ? cur
+    : { kind: 'recovery', id: recoveryId(date), updatedAt: 0, date, sleepHours: null, sleepQuality: null, energy: null, soreness: null, stress: null, activities: [] }
+}
+
+export type CheckIn = Pick<RecoveryDay, 'sleepHours' | 'sleepQuality' | 'energy' | 'soreness' | 'stress'>
+
+export function saveCheckIn(date: string, c: CheckIn) {
+  put<RecoveryDay>({ ...recoveryDay(date), ...c })
+}
+
+export function logRecovery(date: string, type: string, minutes: number, at = Date.now()) {
+  const d = recoveryDay(date)
+  put<RecoveryDay>({ ...d, activities: [...d.activities, { id: uid('a'), type, minutes: Math.max(1, Math.round(minutes)), at }] })
+}
+
+export function deleteRecovery(date: string, activityId: string) {
+  const d = recoveryDay(date)
+  put<RecoveryDay>({ ...d, activities: d.activities.filter((a) => a.id !== activityId) })
+}

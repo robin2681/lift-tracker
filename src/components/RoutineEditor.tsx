@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { ArrowDown, ArrowUp, Link2, Minus, Play, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Link2, Minus, Play, Plus, Share2, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ExercisePicker } from '@/components/ExercisePicker'
 import { deleteRoutine, routineExercise, saveRoutine, startWorkout } from '@/lib/actions'
 import { navigate } from '@/lib/route'
-import { closeSheet } from '@/lib/sheets'
+import { closeSheet, openSheet } from '@/lib/sheets'
 import { exerciseInfo, getDoc, useApp } from '@/lib/store'
 import { toast } from '@/lib/toast'
 import type { Routine, RoutineExercise } from '@/lib/types'
@@ -136,6 +136,11 @@ export function RoutineEditor({ routine }: { routine: Routine }) {
           <Play className="size-4" /> Save & start
         </Button>
       </div>
+      {r.exercises.length > 0 && (
+        <Button variant="secondary" onClick={() => openSheet({ kind: 'share', target: { type: 'routine', routine: { ...r, name: r.name.trim() || 'My routine' } } })}>
+          <Share2 className="size-4" /> Share routine
+        </Button>
+      )}
       {!isNew && (confirmDelete ? (
         <div className="flex items-center gap-2 rounded-lg bg-destructive/10 p-3">
           <span className="flex-1 text-sm">Delete this routine? Past workouts stay.</span>
