@@ -254,7 +254,7 @@ function recoveryDay(date: string): RecoveryDay {
     : { kind: 'recovery', id: recoveryId(date), updatedAt: 0, date, sleepHours: null, sleepQuality: null, energy: null, soreness: null, stress: null, activities: [] }
 }
 
-export type CheckIn = Pick<RecoveryDay, 'sleepHours' | 'sleepQuality' | 'energy' | 'soreness' | 'stress'>
+export type CheckIn = Pick<RecoveryDay, 'sleepHours' | 'sleepQuality' | 'energy' | 'soreness' | 'stress' | 'whoop'>
 
 export function saveCheckIn(date: string, c: CheckIn) {
   put<RecoveryDay>({ ...recoveryDay(date), ...c })

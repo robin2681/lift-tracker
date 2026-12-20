@@ -52,8 +52,16 @@ export const BREATHS: BreathPattern[] = [
 const sleepScore = (h: number) => (h < 5 ? 0.2 : h < 6 ? 0.45 : h < 7 ? 0.7 : h <= 9 ? 1 : 0.85)
 
 /** A 0–100 readiness score from the morning check-in, or null without one. */
+/** WHOOP's own recovery % wins when it's there, since it is measured (HRV, resting heart rate, sleep). */
 export function readiness(d: RecoveryDay | undefined): number | null {
   if (!d) return null
+  if (d.whoop != null) return d.whoop
+  return feelScore(d)
+}
+
+/** The score from how you say you feel. */
+export function feelScore(d: RecoveryDay): number | null {
+  if (d.sleepQuality == null && d.energy == null && d.soreness == null && d.stress == null) return null
   const parts: [number, number][] = []
   if (d.sleepHours != null) parts.push([sleepScore(d.sleepHours), 0.25])
   if (d.sleepQuality != null) parts.push([(d.sleepQuality - 1) / 4, 0.2])
@@ -65,7 +73,13 @@ export function readiness(d: RecoveryDay | undefined): number | null {
   return Math.round((parts.reduce((n, [v, x]) => n + v * x, 0) / w) * 100)
 }
 
-export function readinessAdvice(score: number): { label: string; advice: string; tone: 'good' | 'ok' | 'low' } {
+export function readinessAdvice(score: number, whoop = false): { label: string; advice: string; tone: 'good' | 'ok' | 'low' } {
+  // WHOOP's zones: green 67–100, yellow 34–66, red 0–33.
+  if (whoop) {
+    if (score >= 67) return { label: 'Green: ready to push', advice: 'Your body is well recovered. Good day for heavy sets or a PR attempt.', tone: 'good' }
+    if (score >= 34) return { label: 'Yellow: train as planned', advice: 'Keep normal volume and stop sets 1–2 reps short of failure.', tone: 'ok' }
+    return { label: 'Red: take it easy', advice: 'Go light, do mobility or a walk, or take a rest day. Prioritise sleep tonight.', tone: 'low' }
+  }
   if (score >= 75) return { label: 'Ready to push', advice: 'Good day for heavy sets or a PR attempt.', tone: 'good' }
   if (score >= 50) return { label: 'Train as planned', advice: 'Stop sets 1–2 reps short of failure and keep the volume normal.', tone: 'ok' }
   return { label: 'Take it easy', advice: 'Go lighter, do mobility or a walk, or take a rest day. Sleep is the best recovery.', tone: 'low' }

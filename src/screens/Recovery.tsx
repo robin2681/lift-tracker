@@ -8,7 +8,7 @@ import { ColumnChart } from '@/components/charts'
 import { deleteRecovery, logRecovery, saveCheckIn, type CheckIn } from '@/lib/actions'
 import { play, playRoutine } from '@/lib/player'
 import {
-  ACTIVITIES, ACTIVITY_BY_ID, BASICS, BREATHS, muscleRecovery, readiness, readinessAdvice, recoveryTone,
+  ACTIVITIES, ACTIVITY_BY_ID, BASICS, BREATHS, feelScore, muscleRecovery, readiness, readinessAdvice, recoveryTone,
 } from '@/lib/recovery'
 import { closeSheet, openSheet } from '@/lib/sheets'
 import { exerciseInfo, getDoc, useApp } from '@/lib/store'
@@ -51,6 +51,16 @@ export default function RecoveryScreen() {
     }
     return out
   }, [recovery])
+  const whoopData = useMemo(() => {
+    const out: { label: string; value: number; tip: string }[] = []
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date()
+      d.setDate(d.getDate() - i)
+      const iso = isoOf(d.getTime())
+      out.push({ label: i % 2 ? '' : String(d.getDate()), value: recovery.find((r) => r.date === iso)?.whoop ?? 0, tip: fmtDate(d.getTime(), { weekday: 'short', month: 'short', day: 'numeric' }) })
+    }
+    return out
+  }, [recovery])
   const recent = recovery.flatMap((d) => d.activities.map((a) => ({ ...a, date: d.date }))).sort((a, b) => b.at - a.at).slice(0, 8)
 
   return (
@@ -68,7 +78,7 @@ export default function RecoveryScreen() {
           <span className="grid size-14 shrink-0 place-items-center rounded-full bg-white/20"><Moon className="size-7" /></span>
           <span className="min-w-0 flex-1">
             <span className="block font-display text-2xl font-extrabold">How do you feel today?</span>
-            <span className="block text-sm opacity-85">20-second check-in: sleep, energy, soreness, stress. Get your readiness score.</span>
+            <span className="block text-sm opacity-85">Enter your WHOOP recovery %, or answer 4 quick questions. Get today’s readiness.</span>
           </span>
           <ChevronRight className="size-6 shrink-0" />
         </button>
@@ -135,6 +145,13 @@ export default function RecoveryScreen() {
         ))}
       </section>
 
+      {recovery.some((d) => d.whoop != null) && (
+        <section className="rounded-2xl bg-card p-4">
+          <h2 className="mb-2 font-display text-lg font-bold">WHOOP recovery, last 2 weeks</h2>
+          <ColumnChart data={whoopData} format={(v) => `${v}%`} label="WHOOP recovery per day" height={150} />
+        </section>
+      )}
+
       {recovery.some((d) => d.sleepHours != null) && (
         <section className="rounded-2xl bg-card p-4">
           <h2 className="mb-2 font-display text-lg font-bold">Sleep, last 2 weeks</h2>
@@ -183,7 +200,9 @@ export default function RecoveryScreen() {
 }
 
 function Readiness({ score, day }: { score: number; day: RecoveryDay }) {
-  const a = readinessAdvice(score)
+  const whoop = day.whoop != null
+  const a = readinessAdvice(score, whoop)
+  const feel = whoop ? feelScore(day) : null
   const tone = TONE[a.tone]
   const r = 42
   const c = 2 * Math.PI * r
@@ -195,16 +214,16 @@ function Readiness({ score, day }: { score: number; day: RecoveryDay }) {
             <circle cx="50" cy="50" r={r} fill="none" strokeWidth="9" className="stroke-secondary" />
             <circle cx="50" cy="50" r={r} fill="none" strokeWidth="9" strokeLinecap="round" className={tone.ring} strokeDasharray={c} strokeDashoffset={c * (1 - score / 100)} />
           </svg>
-          <span className="font-display text-3xl font-extrabold tabular-nums">{score}</span>
+          <span className="font-display text-3xl font-extrabold tabular-nums">{score}{whoop && <span className="text-base">%</span>}</span>
         </div>
         <div className="min-w-0">
-          <p className="text-sm font-medium text-muted-foreground">Today’s readiness</p>
+          <p className="text-sm font-medium text-muted-foreground">{whoop ? 'WHOOP recovery' : 'Today’s readiness'}</p>
           <p className={cn('font-display text-2xl font-extrabold', tone.text)}>{a.label}</p>
           <p className="text-sm text-muted-foreground">{a.advice}</p>
         </div>
       </div>
       <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3 text-sm text-muted-foreground">
-        <span>{day.sleepHours != null ? `${fmt(day.sleepHours)} h sleep` : 'No sleep logged'}{day.soreness != null ? ` · soreness ${day.soreness}/5` : ''}</span>
+        <span>{day.sleepHours != null ? `${fmt(day.sleepHours)} h sleep` : 'No sleep logged'}{day.soreness != null ? ` · soreness ${day.soreness}/5` : ''}{feel != null ? ` · feel ${feel}` : ''}</span>
         <Button variant="ghost" size="sm" className="text-primary" onClick={() => openSheet({ kind: 'checkin' })}>Edit</Button>
       </div>
     </section>
@@ -230,8 +249,15 @@ export function CheckInSheet() {
     energy: cur?.energy ?? null,
     soreness: cur?.soreness ?? null,
     stress: cur?.stress ?? null,
+    whoop: cur?.whoop ?? null,
   })
-  const complete = SCALES.every((s) => c[s.key] != null)
+  const [whoopText, setWhoopText] = useState(cur?.whoop != null ? String(cur.whoop) : '')
+  const whoopNum = whoopText.trim() === '' ? null : Math.round(Number(whoopText))
+  const whoopOk = whoopNum != null && Number.isFinite(whoopNum) && whoopNum >= 0 && whoopNum <= 100
+  const whoopBad = whoopText.trim() !== '' && !whoopOk
+  const answered = SCALES.every((s) => c[s.key] != null)
+  const complete = !whoopBad && (whoopOk || answered)
+  const zone = whoopOk ? (whoopNum! >= 67 ? 'bg-emerald-500 text-white' : whoopNum! >= 34 ? 'bg-amber-400 text-black' : 'bg-rose-500 text-white') : 'bg-secondary text-muted-foreground'
 
   return (
     <div className="flex flex-col gap-5">
@@ -239,6 +265,29 @@ export function CheckInSheet() {
         <DialogTitle className="text-2xl">Morning check-in</DialogTitle>
         <DialogDescription>Takes 20 seconds. Do it at the same time each day.</DialogDescription>
       </DialogHeader>
+
+      <div className="rounded-2xl bg-secondary/60 p-4">
+        <label htmlFor="whoop" className="mb-1 block font-semibold">WHOOP recovery %</label>
+        <p className="mb-3 text-sm text-muted-foreground">Optional. Open the WHOOP app and type today’s Recovery here. With it, the four questions below are optional too.</p>
+        <div className="flex items-center gap-3">
+          <input
+            id="whoop"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            maxLength={3}
+            placeholder="e.g. 72"
+            value={whoopText}
+            onChange={(e) => setWhoopText(e.target.value.replace(/[^0-9]/g, ''))}
+            aria-invalid={whoopBad}
+            style={{ fontSize: 30, lineHeight: 1 }}
+            className="h-14 w-28 rounded-xl border border-input bg-background px-3 text-center font-display text-3xl font-extrabold tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          />
+          <span className="text-2xl font-bold text-muted-foreground">%</span>
+          <span className={cn('ml-auto rounded-full px-3 py-1.5 text-sm font-bold', zone)}>
+            {whoopBad ? '0–100 only' : whoopOk ? (whoopNum! >= 67 ? 'Green' : whoopNum! >= 34 ? 'Yellow' : 'Red') : 'No WHOOP'}
+          </span>
+        </div>
+      </div>
 
       <div>
         <div className="mb-2 font-semibold">Hours of sleep</div>
@@ -284,13 +333,14 @@ export function CheckInSheet() {
         className="h-14 text-lg"
         disabled={!complete}
         onClick={() => {
-          saveCheckIn(date, c)
+          const saved = { ...c, whoop: whoopOk ? whoopNum : null }
+          saveCheckIn(date, saved)
           closeSheet()
-          const sc = readiness({ ...(cur as RecoveryDay), ...c } as RecoveryDay)
-          if (sc != null) toast({ title: `Readiness ${sc}`, body: readinessAdvice(sc).label })
+          const sc = readiness({ ...(cur as RecoveryDay), ...saved } as RecoveryDay)
+          if (sc != null) toast({ title: saved.whoop != null ? `WHOOP recovery ${sc}%` : `Readiness ${sc}`, body: readinessAdvice(sc, saved.whoop != null).label })
         }}
       >
-        {complete ? 'Save check-in' : 'Answer all four to save'}
+        {complete ? 'Save check-in' : whoopBad ? 'WHOOP recovery is 0–100' : 'Add WHOOP % or answer all four'}
       </Button>
     </div>
   )
