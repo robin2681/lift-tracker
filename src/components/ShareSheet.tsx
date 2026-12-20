@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Camera, Check, Copy, Download, ImagePlus, Link as LinkIcon, Share2 } from 'lucide-react'
+import { Camera, Check, Copy, Download, Ellipsis, ImagePlus, Link as LinkIcon, Mail, MessageCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Segmented } from '@/components/ui/switch'
@@ -10,6 +10,7 @@ import {
   ACCENTS, cardText, drawCard, exerciseCard, fontsReady, mobilityCard, prCard, routineCard, weekCard, workoutCard, type CardData, type Format, type Template,
 } from '@/lib/sharecard'
 import { closeSheet, type ShareTarget } from '@/lib/sheets'
+import { captionFor, isPhone, PLATFORMS, type Platform } from '@/lib/social'
 import { getDoc, useApp } from '@/lib/store'
 import { toast } from '@/lib/toast'
 import type { Workout } from '@/lib/types'
@@ -56,11 +57,22 @@ export function ShareSheet({ target }: { target: ShareTarget }) {
   const link = target.type === 'routine' ? routineLink(target.routine) : ''
   const canCopyImage = typeof ClipboardItem !== 'undefined' && !!navigator.clipboard?.write
 
+  // Keep a ready-made image, so every share button works instantly within the tap.
+  const blobRef = useRef<Blob | null>(null)
   useEffect(() => {
     let live = true
-    fontsReady().then(() => live && data && canvas.current && drawCard(canvas.current, data, { template, format, accent, photo }))
+    blobRef.current = null
+    fontsReady().then(() => {
+      if (!live || !data || !canvas.current) return
+      drawCard(canvas.current, data, { template, format, accent, photo })
+      canvas.current.toBlob((b) => { if (live) blobRef.current = b }, 'image/png')
+    })
     return () => { live = false }
   }, [data, template, format, accent, photo])
+
+  const [caption, setCaption] = useState('')
+  useEffect(() => { if (data) setCaption(captionFor(data, link)) }, [data, link])
+  const phone = useMemo(isPhone, [])
 
   function pickPhoto(f: File | undefined) {
     if (!f) return
@@ -87,10 +99,10 @@ export function ShareSheet({ target }: { target: ShareTarget }) {
 
   const shareImage = () =>
     run(async () => {
-      const blob = await toBlob(canvas.current!)
+      const blob = blobRef.current ?? (await toBlob(canvas.current!))
       const file = new File([blob], name, { type: 'image/png' })
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], ...(link ? { url: link } : {}) })
+        await navigator.share({ files: [file], text: caption })
       } else {
         await saveFile(name, blob, 'image/png')
         toast({ title: 'Image saved', body: 'Post it from your photos or files.' })
@@ -113,13 +125,60 @@ export function ShareSheet({ target }: { target: ShareTarget }) {
       }
     })
 
+  function shareTo(p: Platform) {
+    const blob = blobRef.current
+    if (!blob) return toast({ title: 'One moment', body: 'The image is still being made. Try again.' })
+    const file = new File([blob], name, { type: 'image/png' })
+    const canFiles = !!navigator.canShare?.({ files: [file] })
+    const copyImage = () => {
+      try {
+        return navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(() => true, () => false)
+      } catch {
+        return Promise.resolve(false)
+      }
+    }
+    const copyCaption = () => navigator.clipboard?.writeText(caption).catch(() => {})
+    const viaSheet = () => {
+      copyCaption()
+      navigator.share({ files: [file], text: caption }).catch((e) => {
+        if ((e as Error).name !== 'AbortError') toast({ title: 'Couldn’t open the share menu', body: 'Tap Save, then post the image from your photos.' })
+      })
+      toast({ title: `Choose ${p.name}`, body: 'Tap it in the share menu. Your caption is copied, ready to paste.' })
+    }
+
+    if (p.route === 'story') {
+      copyImage()
+      location.href = 'instagram://story-camera'
+      toast({ title: 'Opening Instagram Stories', body: 'Your card is copied: tap the sticker Instagram offers, or tap and hold → Paste.' })
+      return
+    }
+    if (p.id === 'facebook' && link) {
+      window.open(p.url!(caption, link), '_blank', 'noopener')
+      return
+    }
+    if (p.route === 'sheet' || ((p.id === 'messages' || p.id === 'email') && phone && canFiles)) {
+      if (canFiles && phone) return viaSheet()
+      // On a computer: save the image, copy the caption and open the site to upload it.
+      saveFile(name, blob, 'image/png').catch(() => {})
+      copyCaption()
+      if (p.web) window.open(p.web, '_blank', 'noopener')
+      toast({ title: 'Image saved', body: `Upload it in ${p.name}. Your caption is copied.` })
+      return
+    }
+    // Open the app's composer with the caption, with the image on the clipboard to paste.
+    copyImage().then((ok) => toast({ title: `Opening ${p.name}`, body: ok ? 'Your image is copied: tap and hold in the post, then Paste.' : 'Tap Save first to attach the image from your photos.' }))
+    const url = p.url!(caption, link)
+    if (/^(sms|mailto):/.test(url)) location.href = url
+    else window.open(url, '_blank', 'noopener')
+  }
+
   if (!data) return <p className="py-10 text-center text-muted-foreground">Nothing to share.</p>
 
   return (
     <div className="flex flex-col gap-4">
       <DialogHeader>
         <DialogTitle className="text-2xl">{TITLES[target.type]}</DialogTitle>
-        <DialogDescription>Pick a style, then share straight to Instagram, Messages or anywhere else.</DialogDescription>
+        <DialogDescription>Pick a style, check the caption, then tap where to post it.</DialogDescription>
       </DialogHeader>
 
       {prData && <Segmented label="Card" value={view} onChange={setView} options={[{ value: 'summary', label: 'Workout summary' }, { value: 'prs', label: 'Personal records' }]} />}
@@ -175,9 +234,35 @@ export function ShareSheet({ target }: { target: ShareTarget }) {
         )}
       </div>
 
-      <Button size="lg" className="h-14 text-lg" disabled={busy} onClick={shareImage}>
-        <Share2 className="size-5" /> Share image
-      </Button>
+      <div className="space-y-1.5">
+        <label htmlFor="share-caption" className="text-sm font-semibold">Caption</label>
+        <textarea
+          id="share-caption"
+          value={caption}
+          onChange={(e) => setCaption(e.target.value)}
+          rows={4}
+          className="w-full resize-none rounded-xl border border-input bg-secondary/60 px-3 py-2 text-[15px] leading-snug outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        />
+      </div>
+
+      <section aria-labelledby="share-to">
+        <h3 id="share-to" className="mb-2 text-sm font-semibold">Share to</h3>
+        <div className="grid grid-cols-4 gap-x-2 gap-y-3">
+          {PLATFORMS.filter((p) => phone || !p.phoneOnly).map((p) => (
+            <button key={p.id} onClick={() => shareTo(p)} disabled={busy} className="flex flex-col items-center gap-1.5 rounded-xl py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-95">
+              <span className="grid size-14 place-items-center rounded-2xl text-lg font-extrabold shadow-sm ring-1 ring-white/10" style={{ background: p.bg, color: p.fg ?? '#fff' }} aria-hidden>
+                {p.id === 'messages' ? <MessageCircle className="size-6 fill-current" /> : p.id === 'email' ? <Mail className="size-6" /> : p.mark}
+              </span>
+              <span className="text-xs font-medium leading-tight">{p.name}</span>
+            </button>
+          ))}
+          <button onClick={shareImage} disabled={busy} className="flex flex-col items-center gap-1.5 rounded-xl py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-95">
+            <span className="grid size-14 place-items-center rounded-2xl bg-secondary ring-1 ring-border" aria-hidden><Ellipsis className="size-6" /></span>
+            <span className="text-xs font-medium leading-tight">More apps</span>
+          </button>
+        </div>
+      </section>
+
       <div className={cn('grid gap-2', canCopyImage ? 'grid-cols-3' : 'grid-cols-2')}>
         <Button variant="secondary" disabled={busy} onClick={saveImage}><Download className="size-4" /> Save</Button>
         {canCopyImage && <Button variant="secondary" disabled={busy} onClick={copyImage}><Copy className="size-4" /> Copy image</Button>}
