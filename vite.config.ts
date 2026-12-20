@@ -27,6 +27,8 @@ const pwa = VitePWA({
   },
   workbox: {
     globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+    // Server routes (WHOOP sign-in) must reach the network, never the cached app page.
+    navigateFallbackDenylist: [/^\/\.netlify\//],
   },
 })
 

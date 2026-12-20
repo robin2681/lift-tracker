@@ -5,6 +5,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ColumnChart } from '@/components/charts'
+import { WhoopStatus } from '@/components/WhoopPanel'
 import { deleteRecovery, logRecovery, saveCheckIn, type CheckIn } from '@/lib/actions'
 import { play, playRoutine } from '@/lib/player'
 import {
@@ -69,6 +70,8 @@ export default function RecoveryScreen() {
         <p className="text-sm font-medium text-muted-foreground">Sleep, readiness, recovery work</p>
         <h1 className="font-display text-4xl font-extrabold leading-[1.05] tracking-tight">Recovery</h1>
       </header>
+
+      <WhoopStatus />
 
       {score == null ? (
         <button
@@ -222,8 +225,23 @@ function Readiness({ score, day }: { score: number; day: RecoveryDay }) {
           <p className="text-sm text-muted-foreground">{a.advice}</p>
         </div>
       </div>
+      {(day.hrv != null || day.rhr != null || day.strain != null || day.sleepPerf != null) && (
+        <div className="mt-4 grid grid-cols-4 gap-1.5 text-center">
+          {([
+            ['HRV', day.hrv != null ? `${day.hrv}` : '–', 'ms'],
+            ['Resting HR', day.rhr != null ? `${day.rhr}` : '–', 'bpm'],
+            ['Sleep', day.sleepPerf != null ? `${Math.round(day.sleepPerf)}` : '–', '%'],
+            ['Strain', day.strain != null ? fmt(day.strain) : '–', ''],
+          ] as const).map(([l, v, u]) => (
+            <div key={l} className="rounded-xl bg-secondary/70 px-1 py-2">
+              <div className="font-display text-lg font-extrabold tabular-nums">{v}<span className="text-xs font-semibold text-muted-foreground">{v !== '–' ? ` ${u}` : ''}</span></div>
+              <div className="truncate text-[11px] text-muted-foreground">{l}</div>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3 text-sm text-muted-foreground">
-        <span>{day.sleepHours != null ? `${fmt(day.sleepHours)} h sleep` : 'No sleep logged'}{day.soreness != null ? ` · soreness ${day.soreness}/5` : ''}{feel != null ? ` · feel ${feel}` : ''}</span>
+        <span>{day.whoopSynced ? 'From WHOOP · ' : ''}{day.sleepHours != null ? `${fmt(day.sleepHours)} h sleep` : 'No sleep logged'}{day.soreness != null ? ` · soreness ${day.soreness}/5` : ''}{feel != null ? ` · feel ${feel}` : ''}</span>
         <Button variant="ghost" size="sm" className="text-primary" onClick={() => openSheet({ kind: 'checkin' })}>Edit</Button>
       </div>
     </section>

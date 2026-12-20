@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Calculator, ChevronLeft, ChevronRight, Cloud, Share2, CloudOff, Disc3, Download, FileUp, HardDrive, Minus, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { WhoopPanel } from '@/components/WhoopPanel'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Segmented, Switch } from '@/components/ui/switch'
@@ -48,6 +49,8 @@ export default function SettingsScreen() {
       </div>
 
       <ShareRow />
+
+      <WhoopPanel />
 
       <Group title="Units">
         <Row label="Weight unit" hint="Changing it converts everything you’ve logged">

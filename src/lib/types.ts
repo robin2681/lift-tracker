@@ -138,7 +138,12 @@ export interface RecoveryDay extends Base {
   energy: number | null // 1 (drained) – 5 (great)
   soreness: number | null // 1 (none) – 5 (very sore)
   stress: number | null // 1 (calm) – 5 (very stressed)
-  whoop?: number | null // WHOOP recovery %, typed in from the WHOOP app
+  whoop?: number | null // WHOOP recovery %, typed in or synced
+  hrv?: number | null // ms, from WHOOP
+  rhr?: number | null // resting heart rate, from WHOOP
+  strain?: number | null // day strain 0–21, from WHOOP
+  sleepPerf?: number | null // WHOOP sleep performance %
+  whoopSynced?: boolean // filled in by WHOOP sync
   activities: RecoveryActivity[]
 }
 
